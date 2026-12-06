@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Badge — a free on-chain badge for Agent ID holders</title>
+<meta name="description" content="Agent Badge is a free, one-per-wallet ERC-721 badge on BNB Chain that only Binance Agent ID holders can mint. Gas only. Fully on-chain metadata.">
+<style>
+  :root { --bg:#0b0e11; --card:#14161a; --line:#2b2f36; --gold:#f0b90b; --text:#eaecef; --muted:#9aa4b2; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; }
+  .badge-art { display:block; margin: 8px auto 24px; width: 220px; height: 220px; }
+  h1 { text-align:center; font-size: 34px; margin: 0 0 8px; }
+  h1 span { color: var(--gold); }
+  .tagline { text-align:center; color: var(--muted); margin: 0 0 28px; line-height: 1.5; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+  .stat { display:flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .stat:last-child { border-bottom: none; }
+  .stat b { color: var(--gold); }
+  button { width: 100%; padding: 14px; font-size: 17px; font-weight: bold; border: none; border-radius: 12px;
+           background: var(--gold); color: #14161a; cursor: pointer; margin-top: 12px; }
+  button:disabled { background: #3a3f47; color: #9aa4b2; cursor: not-allowed; }
+  #status { min-height: 22px; text-align: center; color: var(--muted); margin-top: 14px; line-height: 1.5; font-size: 14px; }
+  h2 { font-size: 19px; margin: 0 0 10px; }
+  p, li { line-height: 1.6; font-size: 15px; color: #d7dbe0; }
+  a { color: var(--gold); }
+  code { background:#1e2126; padding: 2px 6px; border-radius: 6px; font-size: 13px; word-break: break-all; }
+  .small { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <svg class="badge-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Agent Badge artwork">
+    <rect width="400" height="400" rx="40" fill="#14161a"/>
+    <circle cx="200" cy="165" r="100" fill="#1e2126" stroke="#f0b90b" stroke-width="10"/>
+    <g text-anchor="middle" font-family="Arial">
+      <text x="200" y="155" font-size="32" font-weight="bold" fill="#f0b90b">AGENT</text>
+      <text x="200" y="195" font-size="32" font-weight="bold" fill="#ffffff">BADGE</text>
+    </g>
+    <text x="200" y="330" text-anchor="middle" font-family="Arial" font-size="24" fill="#eaecef">0xvinetech.ai</text>
+  </svg>
+
+  <h1>Agent <span>Badge</span></h1>
+  <p class="tagline">A free, one-per-wallet badge NFT on BNB Chain that only Agent ID holders can mint.<br>
+  No price, no sale, no approvals — minting costs network gas only.</p>
+
+  <div class="card">
+    <div class="stat"><span>Badges minted so far</span><b id="minted">…</b></div>
+    <div class="stat"><span>Your Agent ID</span><b id="agentid">not connected</b></div>
+    <div class="stat"><span>Your badge</span><b id="yourbadge">—</b></div>
+    <button id="connectBtn">Connect wallet</button>
+    <button id="mintBtn" disabled>Mint my badge (gas only)</button>
+    <div id="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>How it works</h2>
+    <p>The Agent Badge contract checks the Binance Agent ID registry on-chain before every mint:
+    if your wallet holds an Agent ID (<code>balanceOf(you) &gt; 0</code> on the Agent ID contract), you can mint
+    exactly one badge. If not, the mint reverts. There is no owner, no admin key, no pause, no withdraw
+    function and no payment of any kind in the contract — nobody can change the rules after deployment.</p>
+    <p>The badge artwork and metadata are generated fully on-chain by the contract itself
+    (a base64 data URI with an embedded SVG), so the badge needs no external hosting and can never change or disappear.</p>
+  </div>
+
+  <div class="card">
+    <h2>Contract</h2>
+    <p>Agent Badge (BADGE), ERC-721 on BNB Chain (56):<br>
+    <code>0x8974392fb1DAF54b2BA6ed0d09608E51ef86487e</code></p>
+    <p>
+      <a href="https://bscscan.com/address/0x8974392fb1DAF54b2BA6ed0d09608E51ef86487e" target="_blank" rel="noopener">View on BscScan</a> ·
+      <a href="https://repo.sourcify.dev/56/0x8974392fb1DAF54b2BA6ed0d09608E51ef86487e" target="_blank" rel="noopener">Verified source (Sourcify, exact match)</a> ·
+      <a href="https://github.com/akachivine/agent-badge" target="_blank" rel="noopener">Open-source code on GitHub</a>
+    </p>
+    <p class="small">Built for the Binance Agent ID Hackathon by 0xvinetech.ai. Agent Badge is an independent project and is not affiliated with Binance or BNB Chain. A badge is a collectible proof of Agent ID membership; it has no monetary value and promises no returns.</p>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script>
+  const BADGE = "0x8974392fb1DAF54b2BA6ed0d09608E51ef86487e";
+  const AGENT_ID = "0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F";
+  const BSC_RPC = "https://bsc-dataseed.bnbchain.org";
+  const BADGE_ABI = [
+    "function totalMinted() view returns (uint256)",
+    "function hasMinted(address) view returns (bool)",
+    "function mintBadge()"
+  ];
+  const ID_ABI = ["function balanceOf(address) view returns (uint256)"];
+
+  const $ = id => document.getElementById(id);
+  const status = msg => { $("status").textContent = msg; };
+
+  async function refreshCount() {
+    try {
+      const read = new ethers.JsonRpcProvider(BSC_RPC);
+      const badge = new ethers.Contract(BADGE, BADGE_ABI, read);
+      $("minted").textContent = (await badge.totalMinted()).toString();
+    } catch (e) { $("minted").textContent = "—"; }
+  }
+  refreshCount();
+
+  let signer = null, account = null;
+
+  $("connectBtn").addEventListener("click", async () => {
+    if (!window.ethereum) { status("No wallet found in this browser. Open this page in a wallet browser (e.g. the Binance Wallet dApp browser) or a browser with a wallet extension."); return; }
+    try {
+      const provider = new ethers.BrowserProvider(window.ethereum);
+      await provider.send("eth_requestAccounts", []);
+      const network = await provider.getNetwork();
+      if (network.chainId !== 56n) {
+        try {
+          await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] });
+        } catch (e) { status("Please switch your wallet to BNB Chain (56) and try again."); return; }
+      }
+      signer = await provider.getSigner();
+      account = await signer.getAddress();
+      const id = new ethers.Contract(AGENT_ID, ID_ABI, provider);
+      const badge = new ethers.Contract(BADGE, BADGE_ABI, provider);
+      const holds = (await id.balanceOf(account)) > 0n;
+      const mintedAlready = await badge.hasMinted(account);
+      $("agentid").textContent = holds ? "held ✓" : "not held";
+      $("yourbadge").textContent = mintedAlready ? "minted ✓" : "not minted yet";
+      $("connectBtn").textContent = account.slice(0, 6) + "…" + account.slice(-4);
+      if (!holds) { status("This wallet does not hold an Agent ID, so it cannot mint a badge. Claim an Agent ID in the Binance App first (Wallet → Agent ID)."); $("mintBtn").disabled = true; return; }
+      if (mintedAlready) { status("You already hold your Agent Badge — one per wallet."); $("mintBtn").disabled = true; return; }
+      $("mintBtn").disabled = false;
+      status("You hold an Agent ID and have not minted yet — your badge is ready.");
+    } catch (e) { status("Connection failed: " + (e.message || e)); }
+  });
+
+  $("mintBtn").addEventListener("click", async () => {
+    if (!signer) return;
+    try {
+      $("mintBtn").disabled = true;
+      status("Confirm the mint in your wallet…");
+      const badge = new ethers.Contract(BADGE, BADGE_ABI, signer);
+      const tx = await badge.mintBadge();
+      status("Mint sent — waiting for confirmation: " + tx.hash);
+      await tx.wait();
+      status("Done — your Agent Badge is minted. Tx: " + tx.hash);
+      $("yourbadge").textContent = "minted ✓";
+      refreshCount();
+    } catch (e) {
+      $("mintBtn").disabled = false;
+      status("Mint failed: " + (e.shortMessage || e.message || e));
+    }
+  });
+</script>
+</body>
+</html>
